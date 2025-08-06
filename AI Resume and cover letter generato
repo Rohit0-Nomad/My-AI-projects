@@ -1,0 +1,85 @@
+import streamlit as st
+import openai
+
+# Create a client instance with your API key
+client = openai.OpenAI(api_key="sk-XXXXXXXXXXXXXX")  # Replace with your actual key
+
+# Streamlit Page Setup
+st.set_page_config(page_title="AI Resume & Cover Letter Generator", layout="centered")
+st.title("📄 AI Resume & Cover Letter Generator")
+st.write("Generate a professional resume and cover letter using AI. Just enter your details below:")
+
+# === User Input ===
+with st.form("user_inputs"):
+    name = st.text_input("Your Full Name")
+    job_title = st.text_input("Job Title You're Applying For")
+    experience = st.text_area("Briefly Describe Your Work Experience")
+    skills = st.text_area("List Your Key Skills (comma-separated)")
+
+    submitted = st.form_submit_button("Generate")
+
+# === On Submit ===
+if submitted:
+    if not all([name, job_title, experience, skills]):
+        st.warning("⚠ Please fill in all the fields.")
+    else:
+        with st.spinner("Generating your documents using AI..."):
+
+            # Resume Prompt
+            resume_prompt = f"""
+            Create a professional resume for the following candidate:
+
+            Name: {name}
+            Job Title: {job_title}
+            Experience: {experience}
+            Skills: {skills}
+
+            Structure it with clear sections: Objective, Skills, Experience, and Education.
+            """
+
+            # Cover Letter Prompt
+            cover_letter_prompt = f"""
+            Write a personalized cover letter for the following job application:
+
+            Name: {name}
+            Job Title: {job_title}
+            Experience: {experience}
+            Skills: {skills}
+
+            Make it formal, confident, and relevant to the role.
+            """
+
+            try:
+                # === Resume Generation ===
+                resume_response = client.chat.completions.create(
+                    model="gpt-3.5-turbo",
+                    messages=[
+                        {"role": "system", "content": "You are a professional resume writer."},
+                        {"role": "user", "content": resume_prompt}
+                    ],
+                    temperature=0.7
+                )
+
+                # === Cover Letter Generation ===
+                cover_letter_response = client.chat.completions.create(
+                    model="gpt-3.5-turbo",
+                    messages=[
+                        {"role": "system", "content": "You are a professional cover letter writer."},
+                        {"role": "user", "content": cover_letter_prompt}
+                    ],
+                    temperature=0.7
+                )
+
+                # Extract Responses
+                resume_text = resume_response.choices[0].message.content
+                cover_letter_text = cover_letter_response.choices[0].message.content
+
+                # Display Outputs
+                st.subheader("📌 Generated Resume")
+                st.code(resume_text, language='markdown')
+
+                st.subheader("📌 Generated Cover Letter")
+                st.code(cover_letter_text, language='markdown')
+
+            except Exception as e:
+                st.error(f"❌ Something went wrong:\n{str(e)}")
